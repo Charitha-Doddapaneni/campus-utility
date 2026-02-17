@@ -2,6 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer base {
+  :focus-visible {
+    @apply outline-none ring-2 ring-blue-500/40 ring-offset-2 ring-offset-slate-50 dark:ring-blue-400/40 dark:ring-offset-slate-950;
+  }
+
+  a {
+    @apply underline-offset-4;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    @apply transition-colors;
+  }
+
+  ::selection {
+    @apply bg-blue-200 text-slate-900 dark:bg-blue-900/60 dark:text-slate-50;
+  }
+}
+
 html,
 body,
 #root {

@@ -141,7 +141,7 @@ export function Accommodation() {
         <p className="text-sm text-slate-500">Loading accommodation listings from backend...</p>
       )}
       {error && !loading && (
-        <p className="text-xs text-amber-300">{error}</p>
+        <p className="text-xs text-amber-700 dark:text-amber-400">{error}</p>
       )}
 
       <section className="grid gap-4 md:grid-cols-2">
@@ -152,17 +152,17 @@ export function Accommodation() {
           >
             <PgPhotoSlider photos={place.photos || []} name={place.name} />
             <div className="mt-3 space-y-1">
-              <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50 sm:text-base">
                 {place.name}
               </h2>
-              <p className="text-xs text-slate-500">{place.distance}</p>
-              <p className="text-xs font-medium text-emerald-600">{place.rent}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{place.distance}</p>
+              <p className="text-xs font-medium text-emerald-600 dark:text-emerald-300">{place.rent}</p>
             </div>
-            <div className="mt-3 space-y-2 text-xs text-slate-600">
+            <div className="mt-3 space-y-2 text-xs text-slate-600 dark:text-slate-300">
               <p>Occupancy: {place.occupancy}</p>
               <p className="text-[11px]">
                 Facilities:
-                <span className="ml-1 text-slate-800">
+                <span className="ml-1 text-slate-800 dark:text-slate-200">
                   {place.facilities.join(' • ')}
                 </span>
               </p>

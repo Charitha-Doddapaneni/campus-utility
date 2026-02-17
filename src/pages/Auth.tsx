@@ -38,11 +38,11 @@ export function AuthPage() {
       {/* Left – hero */}
       <div className="relative hidden overflow-hidden md:block">
         <img
-          src="https://images.pexels.com/photos/1184585/pexels-photo-1184585.jpeg?auto=compress&cs=tinysrgb&w=1200"
-          alt="Students collaborating on campus"
+          src="https://campusutility.netlify.app/images/ChatGPT%20Image%20Jan%2013,%202026,%2001_13_02%20PM.png"
+          alt="Campus Utility"
           className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/90 via-slate-900/75 to-blue-900/70" />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/85 via-slate-900/70 to-blue-900/60" />
         <div className="relative flex h-full flex-col justify-between p-10">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-black/30 px-3 py-1 text-[11px] text-blue-100 ring-1 ring-inset ring-blue-300/40">
@@ -160,12 +160,6 @@ export function AuthPage() {
               </p>
             )}
           </form>
-
-          <div className="mt-4 border-t border-slate-200 pt-3 text-[11px] text-slate-500 dark:border-slate-700 dark:text-slate-400">
-            <p>
-              Demo admin: <span className="font-mono text-slate-700 dark:text-slate-300">admin@campus-utility.com / admin123</span>
-            </p>
-          </div>
         </div>
       </div>
     </div>

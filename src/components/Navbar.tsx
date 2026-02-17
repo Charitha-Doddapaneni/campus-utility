@@ -74,6 +74,8 @@ export function Navbar() {
   const [notifications, setNotifications] = useState<{ id: number; title: string; body: string; at: string }[]>([])
   const [notifOpen, setNotifOpen] = useState(false)
   const notifRef = useRef<HTMLDivElement>(null)
+  const [profileOpen, setProfileOpen] = useState(false)
+  const profileRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!user?.id) return
@@ -101,6 +103,23 @@ export function Navbar() {
     return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) setProfileOpen(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
+
+  const initials =
+    user?.name
+      ?.split(' ')
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join('') || 'U'
+
   const navLinks = [
     { to: '/dashboard', label: 'Home' },
     { to: '/resources', label: 'Resources' },
@@ -115,8 +134,8 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
-        <div className="flex min-w-0 flex-shrink-0 items-center gap-2">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+        <div className="flex min-w-0 flex-shrink-0 items-center gap-3">
           <NavLink to="/dashboard" className="flex items-center gap-2">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-blue-600 text-white shadow-lg shadow-blue-500/40 dark:bg-blue-500">
               <span className="text-lg font-semibold">CU</span>
@@ -125,19 +144,25 @@ export function Navbar() {
               <div className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-50">
                 Campus Utility
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400">Smart reuse &amp; student support</div>
+              <div className="hidden text-xs text-slate-500 dark:text-slate-400 lg:block">Smart reuse &amp; student support</div>
             </div>
           </NavLink>
         </div>
 
         {/* Desktop: search */}
-        <div className="relative hidden flex-1 max-w-md px-4 md:block" ref={searchRef}>
+        <div
+          className="relative hidden flex-1 px-2 md:flex md:min-w-[13rem] md:max-w-sm lg:max-w-md"
+          ref={searchRef}
+        >
+          <span className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500">
+            🔎
+          </span>
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search materials, events, PGs..."
-            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-4 pr-10 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="w-full rounded-full border border-slate-200 bg-slate-50 py-2 pl-10 pr-16 text-sm outline-none placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
           {searching && (
             <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400">Searching…</span>
@@ -301,6 +326,69 @@ export function Navbar() {
                       ))}
                     </ul>
                   )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Profile */}
+          {user && (
+            <div className="relative" ref={profileRef}>
+              <button
+                type="button"
+                onClick={() => setProfileOpen((o) => !o)}
+                className="inline-flex h-9 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-sm text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                aria-label="User menu"
+              >
+                <span className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-blue-600 text-[11px] font-semibold text-white dark:bg-blue-500">
+                  {initials}
+                </span>
+                <span className="hidden max-w-[10rem] truncate text-xs font-medium sm:inline">
+                  {user.name}
+                </span>
+              </button>
+
+              {profileOpen && (
+                <div className="absolute right-0 top-full z-50 mt-1 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                  <div className="border-b border-slate-200 px-3 py-3 dark:border-slate-700">
+                    <p className="text-xs font-semibold text-slate-900 dark:text-slate-50">{user.name}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{user.email}</p>
+                  </div>
+
+                  <div className="py-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigate('/profile')
+                        setProfileOpen(false)
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700"
+                    >
+                      Profile
+                    </button>
+                    {user.role === 'admin' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigate('/admin')
+                          setProfileOpen(false)
+                        }}
+                        className="w-full px-3 py-2 text-left text-sm text-amber-800 hover:bg-amber-50 dark:text-amber-200 dark:hover:bg-slate-700"
+                      >
+                        Admin
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        logout()
+                        setProfileOpen(false)
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50 dark:text-rose-200 dark:hover:bg-slate-700"
+                    >
+                      Logout
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

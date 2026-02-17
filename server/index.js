@@ -190,6 +190,8 @@ app.get('/api/events', (req, res) => {
   res.json(state.events)
 })
 app.post('/api/events', (req, res) => {
+  const adminId = req.headers['x-user-id']
+  if (!isAdmin(adminId)) return res.status(403).json({ message: 'Admin only' })
   const payload = req.body || {}
   const event = {
     id: state.nextEventId++,
@@ -200,8 +202,28 @@ app.post('/api/events', (req, res) => {
     description: payload.description || '',
   }
   state.events.push(event)
+  if (!state.notifications) state.notifications = []
+  state.notifications.push({
+    id: Date.now(),
+    userId: null,
+    title: `New event: ${event.title}`,
+    body: `${event.date}${event.time ? ` · ${event.time}` : ''}${event.venue ? ` · ${event.venue}` : ''}`,
+    at: new Date().toISOString(),
+    read: false,
+  })
   persist(state)
   res.status(201).json(event)
+})
+
+app.delete('/api/events/:id', (req, res) => {
+  const adminId = req.headers['x-user-id']
+  if (!isAdmin(adminId)) return res.status(403).json({ message: 'Admin only' })
+  const id = Number(req.params.id)
+  const idx = state.events.findIndex((e) => e.id === id)
+  if (idx === -1) return res.status(404).json({ message: 'Event not found' })
+  const [removed] = state.events.splice(idx, 1)
+  persist(state)
+  res.json(removed)
 })
 
 // Study groups
@@ -220,10 +242,31 @@ app.post('/api/study-groups', (req, res) => {
     contact: payload.contact || '',
     description: payload.description || '',
     postedByUserId: userId,
+    members: [],
   }
   state.studyGroups.push(group)
   persist(state)
   res.status(201).json(group)
+})
+
+// Join a group (requires X-User-Id)
+app.post('/api/study-groups/:id/join', (req, res) => {
+  const userId = Number(req.headers['x-user-id'])
+  if (!userId) return res.status(401).json({ message: 'Unauthorized' })
+  const id = Number(req.params.id)
+  const group = state.studyGroups.find((g) => g.id === id)
+  if (!group) return res.status(404).json({ message: 'Group not found' })
+
+  if (!Array.isArray(group.members)) group.members = []
+  if (group.members.includes(userId)) return res.json(group)
+
+  if (group.members.length >= Number(group.size || 0)) {
+    return res.status(400).json({ message: 'Group is full' })
+  }
+
+  group.members.push(userId)
+  persist(state)
+  res.json(group)
 })
 
 // Global search

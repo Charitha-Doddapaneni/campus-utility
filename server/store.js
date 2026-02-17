@@ -49,9 +49,9 @@ function defaultData() {
     ],
     nextEventId: 5,
     studyGroups: [
-      { id: 1, subject: 'Data Structures', course: 'B.E. CSE', semester: '3', size: 4, contact: 'ds-group@college.edu', description: 'Weekly DS practice.', postedByUserId: null },
-      { id: 2, subject: 'Engineering Mathematics', course: 'B.E. All', semester: '2', size: 6, contact: 'math-group@college.edu', description: 'Problem solving.', postedByUserId: null },
-      { id: 3, subject: 'DBMS', course: 'B.E. CSE', semester: '4', size: 3, contact: 'dbms@college.edu', description: 'SQL and design.', postedByUserId: null },
+      { id: 1, subject: 'Data Structures', course: 'B.E. CSE', semester: '3', size: 4, contact: 'ds-group@college.edu', description: 'Weekly DS practice.', postedByUserId: null, members: [] },
+      { id: 2, subject: 'Engineering Mathematics', course: 'B.E. All', semester: '2', size: 6, contact: 'math-group@college.edu', description: 'Problem solving.', postedByUserId: null, members: [] },
+      { id: 3, subject: 'DBMS', course: 'B.E. CSE', semester: '4', size: 3, contact: 'dbms@college.edu', description: 'SQL and design.', postedByUserId: null, members: [] },
     ],
     nextStudyGroupId: 4,
     loginLog: [],
@@ -75,6 +75,10 @@ function load() {
         a.photos = defaultData().accommodations[i]?.photos || []
       })
     }
+    if (!data.studyGroups?.length) data.studyGroups = defaultData().studyGroups
+    data.studyGroups.forEach((g) => {
+      if (!Array.isArray(g.members)) g.members = []
+    })
     return data
   } catch (e) {
     console.error('Store load error:', e.message)

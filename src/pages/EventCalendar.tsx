@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { API_BASE } from '../api'
+import { useAuth } from '../context/AuthContext'
 
 interface EventItem {
   id: number
@@ -11,12 +12,21 @@ interface EventItem {
 }
 
 export function EventCalendar() {
+  const { user } = useAuth()
   const [events, setEvents] = useState<EventItem[]>([])
   const [loading, setLoading] = useState(true)
   const [monthView, setMonthView] = useState(() => {
     const d = new Date()
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
   })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [title, setTitle] = useState('')
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('')
+  const [venue, setVenue] = useState('')
+  const [description, setDescription] = useState('')
+  const [deletingId, setDeletingId] = useState<number | null>(null)
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -35,6 +45,50 @@ export function EventCalendar() {
     }
     fetchEvents()
   }, [])
+
+  const addEvent = async () => {
+    if (user?.role !== 'admin') return
+    setError(null)
+    setSaving(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/events`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-User-Id': String(user.id) },
+        body: JSON.stringify({ title, date, time, venue, description }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.message || 'Failed to add event')
+      setEvents((prev) => [...prev, data as EventItem])
+      setTitle('')
+      setDate('')
+      setTime('')
+      setVenue('')
+      setDescription('')
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const deleteEvent = async (id: number) => {
+    if (user?.role !== 'admin') return
+    if (!confirm('Delete this event?')) return
+    setDeletingId(id)
+    try {
+      const res = await fetch(`${API_BASE}/api/events/${id}`, {
+        method: 'DELETE',
+        headers: { 'X-User-Id': String(user.id) },
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data?.message || 'Failed to delete event')
+      setEvents((prev) => prev.filter((e) => e.id !== id))
+    } catch (e) {
+      alert((e as Error).message)
+    } finally {
+      setDeletingId(null)
+    }
+  }
 
   const [y, m] = monthView.split('-').map(Number)
   const firstDay = new Date(y, m - 1, 1)
@@ -70,9 +124,74 @@ export function EventCalendar() {
           Event Calendar
         </h1>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          Campus events and workshops.
+          Campus events and workshops. {user?.role === 'admin' ? 'Admin can manage events below.' : ''}
         </p>
       </header>
+
+      {user?.role === 'admin' && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800/50">
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-50">Admin: Add event</h2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Title</label>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                placeholder="e.g. Hackathon 2026"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Date</label>
+              <input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Time</label>
+              <input
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                placeholder="e.g. 10:00 AM"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Venue</label>
+              <input
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                placeholder="e.g. Auditorium"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Description</label>
+              <textarea
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                rows={2}
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+                placeholder="Short details for students"
+              />
+            </div>
+            {error && <p className="text-xs text-rose-500 sm:col-span-2">{error}</p>}
+            <div className="sm:col-span-2 flex justify-end">
+              <button
+                type="button"
+                onClick={addEvent}
+                disabled={saving || !title.trim() || !date.trim()}
+                className="rounded-full bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:hover:bg-blue-400"
+              >
+                {saving ? 'Saving…' : 'Add event'}
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800/50">
         <div className="mb-4 flex items-center justify-between">
@@ -146,10 +265,20 @@ export function EventCalendar() {
                   <h3 className="font-medium text-slate-900 dark:text-slate-50">{ev.title}</h3>
                   <p className="text-xs text-slate-500 dark:text-slate-400">{ev.description}</p>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-400">
+                <div className="flex shrink-0 flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                   <span>📅 {ev.date}</span>
-                  <span>🕐 {ev.time}</span>
-                  <span>📍 {ev.venue}</span>
+                  {ev.time && <span>🕐 {ev.time}</span>}
+                  {ev.venue && <span>📍 {ev.venue}</span>}
+                  {user?.role === 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => deleteEvent(ev.id)}
+                      disabled={deletingId === ev.id}
+                      className="ml-2 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-[11px] font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-200 dark:hover:bg-rose-950/50"
+                    >
+                      {deletingId === ev.id ? 'Deleting…' : 'Delete'}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

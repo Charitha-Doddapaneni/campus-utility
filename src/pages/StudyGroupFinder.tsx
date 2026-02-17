@@ -11,6 +11,7 @@ interface StudyGroup {
   size: number
   contact: string
   description: string
+  members?: number[]
 }
 
 export function StudyGroupFinder() {
@@ -28,6 +29,7 @@ export function StudyGroupFinder() {
   const [size, setSize] = useState(4)
   const [description, setDescription] = useState('')
   const [contact, setContact] = useState(user?.email ?? '')
+  const [joiningId, setJoiningId] = useState<number | null>(null)
 
   useEffect(() => {
     const fetchGroups = async () => {
@@ -46,6 +48,24 @@ export function StudyGroupFinder() {
     }
     fetchGroups()
   }, [])
+
+  const joinGroup = async (id: number) => {
+    if (!user?.id) return
+    setJoiningId(id)
+    try {
+      const res = await fetch(`${API_BASE}/api/study-groups/${id}/join`, {
+        method: 'POST',
+        headers: { 'X-User-Id': String(user.id) },
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data?.message || 'Failed to join group')
+      setGroups((prev) => prev.map((g) => (g.id === id ? (data as StudyGroup) : g)))
+    } catch (e) {
+      alert((e as Error).message)
+    } finally {
+      setJoiningId(null)
+    }
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -235,7 +255,30 @@ export function StudyGroupFinder() {
               {g.course} · Sem {g.semester} · up to {g.size} members
             </p>
             <p className="mt-2 text-xs text-slate-600 dark:text-slate-400">{g.description}</p>
-            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-500">Contact: {g.contact}</p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                Members: {(g.members?.length ?? 0)} / {g.size}
+              </p>
+              {user?.id && (
+                <>
+                  {g.members?.includes(user.id) ? (
+                    <span className="rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-medium text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200">
+                      Joined
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => joinGroup(g.id)}
+                      disabled={joiningId === g.id || (g.members?.length ?? 0) >= g.size}
+                      className="rounded-full bg-violet-600 px-3 py-1 text-[11px] font-medium text-white hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-violet-500 dark:hover:bg-violet-400"
+                    >
+                      {joiningId === g.id ? 'Joining…' : (g.members?.length ?? 0) >= g.size ? 'Full' : 'Join'}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+            <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Contact: {g.contact}</p>
           </article>
         ))}
       </section>
